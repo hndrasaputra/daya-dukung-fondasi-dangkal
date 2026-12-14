@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daya Dukung Fondasi Dangkal — SNI 8460:2017</title>
+<style>/*KATEX_CSS*/</style>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f3f5f8; --panel:#ffffff; --panel2:#f7f9fb; --line:#d8dee6; --ink:#161c24; --muted:#5d6978;
+  --accent:#1f66c1; --accent-ink:#ffffff; --ok:#0b7a32; --bad:#c22a2a; --warn:#8a5a00; --warnbg:#fff5da;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600;
+  --urugan:#e8dcc0; --lempung:#c5d3de; --pasir:#f1de9c; --lain:#d9d4cc; --beton:#9aa3ad; --air:#1f66c1;
+}
+@media (prefers-color-scheme:dark){:root{
+  color-scheme:dark;
+  --bg:#0f141a; --panel:#171e26; --panel2:#1d2530; --line:#2d3845; --ink:#e8eef5; --muted:#9aa7b6;
+  --accent:#4c9bf0; --accent-ink:#06121f; --ok:#4ccf78; --bad:#ff7b72; --warn:#ffd27a; --warnbg:#33270c;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05;
+  --urugan:#5a4f37; --lempung:#34485a; --pasir:#6a5a24; --lain:#4a4640; --beton:#7d8793; --air:#4c9bf0;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel);display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0}
+header .sub{color:var(--muted);font-size:13px}
+header .alat{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+button,.tombol{font:inherit;border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:7px;padding:6px 12px;cursor:pointer}
+button.utama{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+.tata{display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px;padding:16px;max-width:1500px;margin:0 auto}
+@media (max-width:880px){.tata{grid-template-columns:1fr}}
+aside{display:flex;flex-direction:column;gap:10px}
+details.kel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0 12px}
+details.kel>summary{cursor:pointer;font-weight:600;padding:9px 0}
+details.kel[open]{padding-bottom:12px}
+.isian{display:grid;grid-template-columns:1fr 120px;gap:6px 10px;align-items:center}
+.isian label{font-size:13px}
+.isian label small{display:block;color:var(--muted);font-size:11px}
+input,select{font:inherit;width:100%;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:right;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600}
+table.edit input{padding:3px 4px;font-size:12px}
+table.edit td,table.edit th{padding:2px 3px;text-align:left;border:0;font-size:12px}
+.gulung{overflow-x:auto}
+main{min-width:0}
+nav{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px}
+nav button[aria-selected=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+section.tab{display:none}
+section.tab.aktif{display:block}
+.kartu{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.kartu h2{font-size:15px;margin:0 0 8px}
+.kartu h3{font-size:13px;margin:14px 0 4px;color:var(--muted)}
+.ubin{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.ubin>div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.ubin .k{color:var(--muted);font-size:12px}
+.ubin .v{font-size:25px;font-weight:650;font-variant-numeric:tabular-nums}
+.ubin .v small{font-size:12px;font-weight:400;color:var(--muted)}
+.ok{color:var(--ok);font-weight:600}.tidak{color:var(--bad);font-weight:600}
+.peringatan{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:8px 12px;margin:0 0 8px}
+.salah{background:var(--panel);border:2px solid var(--bad);border-radius:10px;padding:12px 16px;margin-bottom:14px;color:var(--bad);font-weight:600}
+.catatan{color:var(--muted);font-size:12px}
+.rumus{overflow-x:auto;overflow-y:hidden;padding:1px 0}
+.katex-display{margin:.6em 0;text-align:left}
+.katex-display>.katex{text-align:left}
+svg{max-width:100%;height:auto;display:block;font:12px system-ui,sans-serif}
+svg text{fill:var(--ink)}
+canvas{max-width:100%;height:auto;display:block;background:#fff;border-radius:6px}
+.grafik{position:relative}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:12px;box-shadow:0 2px 10px rgba(0,0,0,.2);display:none;white-space:nowrap;z-index:2}
+.legenda{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;margin:4px 0}
+.legenda i{display:inline-block;width:16px;height:3px;vertical-align:middle;margin-right:5px}
+progress{width:220px;vertical-align:middle}
+.baris{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.baris select{width:auto}
+@media print{
+  header .alat,aside,nav,.tak-cetak{display:none!important}
+  .tata{display:block;padding:0}
+  section.tab{display:block!important}
+  .kartu,.ubin>div{break-inside:avoid;box-shadow:none}
+  :root{color-scheme:light;--bg:#fff;--panel:#fff;--panel2:#fff;--line:#d8dee6;--ink:#161c24;--muted:#5d6978;
+    --ok:#0b7a32;--bad:#c22a2a;--warn:#8a5a00;--warnbg:#fff5da;--urugan:#e8dcc0;--lempung:#c5d3de;--pasir:#f1de9c;--lain:#d9d4cc;--beton:#9aa3ad}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{background:#fff}
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Daya Dukung Fondasi Dangkal</h1>
+    <div class="sub">Terzaghi · Meyerhof · Hansen · Vesic · penurunan · elemen hingga — diperiksa terhadap SNI 8460:2017</div>
+  </div>
+  <div class="alat">
+    <button id="b-contoh">Contoh</button>
+    <label class="tombol">Muat data<input id="b-muat" type="file" accept=".json,application/json" hidden></label>
+    <button id="b-simpan">Simpan data</button>
+    <button id="b-cetak">Cetak / PDF</button>
+  </div>
+</header>
+<div class="tata">
+  <aside id="masukan"></aside>
+  <main>
+    <div id="galat" role="alert"></div>
+    <nav id="tabs" role="tablist"></nav>
+    <section class="tab aktif" id="t-ringkasan"></section>
+    <section class="tab" id="t-hitungan"></section>
+    <section class="tab" id="t-gambar"></section>
+    <section class="tab" id="t-lebar"></section>
+    <section class="tab" id="t-fem">
+      <div class="kartu">
+        <h2>Analisis elemen hingga (pembanding)</h2>
+        <p class="catatan">Segitiga 15 titik, sumbu simetri (persegi L/B ≤ 1,5 diganti lingkaran seluas sama) atau regangan bidang (menerus), telapak kaku kasar. Dihitung di perangkat Anda. SNI 8460:2017 pasal 9.2.3.1 menyebut metode analitik dan empiris, jadi hasil ini pembanding, bukan dasar q izin.</p>
+        <div class="baris tak-cetak">
+          <label>Jaring <select id="fem-jaring">
+            <option value="kasar">kasar (cepat, ± 10–30 detik)</option>
+            <option value="sedang" selected>sedang (± 1 menit)</option>
+            <option value="halus">halus (± 5–10 menit)</option>
+          </select></label>
+          <label>Sudut dilatansi ψ <select id="fem-psi">
+            <option value="phi">ψ = φ′ (setara teori plastisitas)</option>
+            <option value="0">ψ = 0 (lebih realistis untuk penurunan)</option>
+          </select></label>
+          <button class="utama" id="fem-jalan">Jalankan FEM</button>
+          <button id="fem-henti" disabled>Hentikan</button>
+          <button id="fem-uji">Uji solver</button>
+          <span id="fem-maju" aria-live="polite"></span>
+        </div>
+      </div>
+      <div id="fem-usang"></div>
+      <div id="fem-uji-hasil"></div>
+      <div id="fem-hasil"></div>
+    </section>
+    <section class="tab" id="t-sumber"></section>
+  </main>
+</div>
+<script>/*KATEX_JS*/</script>
+<script id="src-mesin">/*MESIN*/</script>
+<script id="src-fem">/*FEM*/</script>
+<script>/*UI*/</script>
+</body>
+</html>
