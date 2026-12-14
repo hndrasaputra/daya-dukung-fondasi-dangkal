@@ -138,5 +138,80 @@
   "Nc lingkaran φ = 0: 6,05 kasar, 5,69 licin (uji solver)",
   "Eason & Shield (1960); Shield (1955), dikutip dari sumber daring sekunder",
   "-"
+ ],
+ [
+  "SPT: koreksi N60 (Pers. 3.6, Tabel 3.5)",
+  "Das (2019), Principles of Foundation Engineering 9e",
+  "PDF 110-111 (85-86)"
+ ],
+ [
+  "SPT: koreksi overburden CN (Pers. 3.13); batas 2 adalah pilihan aplikasi",
+  "Das (2019), Principles of Foundation Engineering 9e",
+  "PDF 113 (88)"
+ ],
+ [
+  "SPT: φ′ pasir menurut Peck, Schmertmann, Hatanaka-Uchida (Pers. 3.29-3.31)",
+  "Das (2019), Principles of Foundation Engineering 9e",
+  "PDF 115-116 (90-91)"
+ ],
+ [
+  "SPT: su = 0,24 pa N60^0,72 (Pers. 3.8b)",
+  "Das (2019), Principles of Foundation Engineering 9e",
+  "PDF 112 (87)"
+ ],
+ [
+  "SPT: Es pasir = α pa N60 (Pers. 3.32)",
+  "Das (2019), Principles of Foundation Engineering 9e",
+  "-"
+ ],
+ [
+  "SPT: Es lanau/lempung = 300 (N55 + 6); Es dari qc (Tabel 5-6)",
+  "Bowles, Foundation Analysis and Design 5e",
+  "PDF 339 (316)"
+ ],
+ [
+  "SPT: berat isi dari N'70 (Tabel 3-4); interpolasi adalah pilihan aplikasi",
+  "Bowles, Foundation Analysis and Design 5e",
+  "PDF 186 (163)"
+ ],
+ [
+  "Sondir: φ′ pasir (Pers. 3.52)",
+  "Das (2019), Principles of Foundation Engineering 9e",
+  "PDF 130 (105)"
+ ],
+ [
+  "Sondir: su = (qc − σv)/Nk (Pers. 3.56); Nk = 18 adalah asumsi",
+  "Das (2019), Principles of Foundation Engineering 9e",
+  "PDF 131 (106)"
+ ],
+ [
+  "Sondir: Es pasir 2,5 qc sampai 3,5 qc (Pers. 9.35-9.36)",
+  "Das (2019), Principles of Foundation Engineering 9e",
+  "PDF 380 (355)"
+ ],
+ [
+  "Sondir: berat isi dari qt dan Rf",
+  "Robertson & Cabal (2022), Guide to Cone Penetration Testing",
+  "PDF 46 (39)"
+ ],
+ [
+  "φ′ awal lanau 30° dan lempung 26° (asumsi)",
+  "Robertson & Cabal (2022)",
+  "PDF 61 (54)"
+ ],
+ [
+  "Zona pengaruh Df − 0,5B sampai Df + 2B",
+  "Bowles, Foundation Analysis and Design 5e",
+  "PDF 188 (165)"
+ ],
+ [
+  "Pembanding empiris Meyerhof-Bowles (Pers. 4-11, 4-12, 4-14)",
+  "Bowles, Foundation Analysis and Design 5e",
+  "PDF 286-287"
+ ],
+ [
+  "Sondir: N55 = qc/4 (Pers. 4-20)",
+  "Bowles, Foundation Analysis and Design 5e",
+  "PDF 290"
  ]
 ]

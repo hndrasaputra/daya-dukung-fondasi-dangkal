@@ -10,14 +10,16 @@
   color-scheme:light;
   --bg:#f3f5f8; --panel:#ffffff; --panel2:#f7f9fb; --line:#d8dee6; --ink:#161c24; --muted:#5d6978;
   --accent:#1f66c1; --accent-ink:#ffffff; --ok:#0b7a32; --bad:#c22a2a; --warn:#8a5a00; --warnbg:#fff5da;
-  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#8a63d2; --s6:#d6457f;
+  --netral:#b4bdc8; --pita:rgba(242,166,0,.2); --lanau:#d6d2bc;
   --urugan:#e8dcc0; --lempung:#c5d3de; --pasir:#f1de9c; --lain:#d9d4cc; --beton:#9aa3ad; --air:#1f66c1;
 }
 @media (prefers-color-scheme:dark){:root{
   color-scheme:dark;
   --bg:#0f141a; --panel:#171e26; --panel2:#1d2530; --line:#2d3845; --ink:#e8eef5; --muted:#9aa7b6;
   --accent:#4c9bf0; --accent-ink:#06121f; --ok:#4ccf78; --bad:#ff7b72; --warn:#ffd27a; --warnbg:#33270c;
-  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#9b7ae0; --s6:#e0568f;
+  --netral:#596675; --pita:rgba(210,142,5,.24); --lanau:#4d5242;
   --urugan:#5a4f37; --lempung:#34485a; --pasir:#6a5a24; --lain:#4a4640; --beton:#7d8793; --air:#4c9bf0;
 }}
 *{box-sizing:border-box}
@@ -46,6 +48,8 @@ th{color:var(--muted);font-weight:600}
 table.edit input{padding:3px 4px;font-size:12px}
 table.edit td,table.edit th{padding:2px 3px;text-align:left;border:0;font-size:12px}
 .gulung{overflow-x:auto}
+.gulung td>.kiri{min-width:190px}
+@media screen and (max-width:600px){.kartu{padding:12px 10px}}
 main{min-width:0}
 nav{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px}
 nav button[aria-selected=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -68,6 +72,7 @@ section.tab.aktif{display:block}
 .katex-display>.katex{text-align:left}
 svg{max-width:100%;height:auto;display:block;font:12px system-ui,sans-serif}
 svg text{fill:var(--ink)}
+svg text.halo{paint-order:stroke;stroke:var(--panel);stroke-width:3.5px;stroke-linejoin:round}
 canvas{max-width:100%;height:auto;display:block;background:#fff;border-radius:6px}
 .grafik{position:relative}
 .tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:12px;box-shadow:0 2px 10px rgba(0,0,0,.2);display:none;white-space:nowrap;z-index:2}
@@ -76,13 +81,35 @@ canvas{max-width:100%;height:auto;display:block;background:#fff;border-radius:6p
 progress{width:220px;vertical-align:middle}
 .baris{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .baris select{width:auto}
+.info{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:8px;padding:8px 12px;margin-bottom:10px}
+.dua{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:14px}
+.dua>*{min-width:0}
+.dua h3{margin-top:0}
+.kanvas canvas,canvas{width:100%}
+.legenda i.kotak{width:10px;height:10px;border-radius:2px}
+i.kotak{display:inline-block;width:8px;height:8px}
+.kiri{text-align:left}
+input.turunan::placeholder{color:var(--accent);opacity:1}
+textarea{font:12px ui-monospace,monospace;width:100%;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--ink);padding:6px;margin-bottom:6px}
+.tinggi{max-height:320px;overflow:auto}
+.tinggi thead th{position:sticky;top:0;background:var(--panel)}
+table.edit input{min-width:58px}
+table.edit input.k-jenis{min-width:130px}
+ol.daftar{columns:2 300px;padding-left:22px;margin:6px 0}
+ol.daftar a{color:var(--accent);text-decoration:none}
+details>summary{cursor:pointer}
 @media print{
   header .alat,aside,nav,.tak-cetak{display:none!important}
   .tata{display:block;padding:0}
   section.tab{display:block!important}
+  #t-parameter,#t-gambar,#t-lebar,#t-fem{display:none!important}
+  table.edit button{display:none}
+  .tinggi{max-height:none;overflow:visible}
+  ol.daftar{display:none}
+  .dua{grid-template-columns:1fr 1fr}
   .kartu,.ubin>div{break-inside:avoid;box-shadow:none}
   :root{color-scheme:light;--bg:#fff;--panel:#fff;--panel2:#fff;--line:#d8dee6;--ink:#161c24;--muted:#5d6978;
-    --ok:#0b7a32;--bad:#c22a2a;--warn:#8a5a00;--warnbg:#fff5da;--urugan:#e8dcc0;--lempung:#c5d3de;--pasir:#f1de9c;--lain:#d9d4cc;--beton:#9aa3ad}
+    --ok:#0b7a32;--bad:#c22a2a;--warn:#8a5a00;--warnbg:#fff5da;--urugan:#e8dcc0;--lempung:#c5d3de;--pasir:#f1de9c;--lain:#d9d4cc;--beton:#9aa3ad;--netral:#b4bdc8;--pita:rgba(242,166,0,.2);--lanau:#d6d2bc;--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#8a63d2;--s6:#d6457f;--air:#1f66c1}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{background:#fff}
 }
@@ -95,50 +122,63 @@ progress{width:220px;vertical-align:middle}
     <div class="sub">Terzaghi · Meyerhof · Hansen · Vesic · penurunan · elemen hingga — diperiksa terhadap SNI 8460:2017</div>
   </div>
   <div class="alat">
-    <button id="b-contoh">Contoh</button>
-    <label class="tombol">Muat data<input id="b-muat" type="file" accept=".json,application/json" hidden></label>
-    <button id="b-simpan">Simpan data</button>
+    <button id="b-contoh" title="Data lab: lempung dengan konsolidasi">Contoh lab</button>
+    <button id="b-lapangan" title="Data SPT dan sondir fiktif">Contoh SPT–sondir</button>
+    <label class="tombol">⬆ Unggah Excel<input id="b-unggah" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label>
+    <button id="b-template">⬇ Unduh template</button>
+    <button id="b-unduh">⬇ Unduh Excel (data + hasil)</button>
+    <label class="tombol">Muat .json<input id="b-muat" type="file" accept=".json,application/json" hidden></label>
+    <button id="b-simpan">Simpan .json</button>
     <button id="b-cetak">Cetak / PDF</button>
   </div>
 </header>
 <div class="tata">
   <aside id="masukan"></aside>
   <main>
+    <div id="pesan" role="status"></div>
     <div id="galat" role="alert"></div>
     <nav id="tabs" role="tablist"></nav>
     <section class="tab aktif" id="t-ringkasan"></section>
+    <section class="tab" id="t-data"></section>
+    <section class="tab" id="t-parameter"></section>
     <section class="tab" id="t-hitungan"></section>
     <section class="tab" id="t-gambar"></section>
     <section class="tab" id="t-lebar"></section>
     <section class="tab" id="t-fem">
       <div class="kartu">
         <h2>Analisis elemen hingga (pembanding)</h2>
-        <p class="catatan">Segitiga 15 titik, sumbu simetri (persegi L/B ≤ 1,5 diganti lingkaran seluas sama) atau regangan bidang (menerus), telapak kaku kasar. Dihitung di perangkat Anda. SNI 8460:2017 pasal 9.2.3.1 menyebut metode analitik dan empiris, jadi hasil ini pembanding, bukan dasar q izin.</p>
+        <p class="catatan">Segitiga 15 titik, sumbu simetri (persegi L/B ≤ 1,5 diganti lingkaran seluas sama) atau regangan bidang (menerus), telapak kaku kasar; ditambah model 3D elastik untuk telapak persegi. Dihitung di perangkat Anda. SNI 8460:2017 pasal 9.2.3.1 menyebut metode analitik dan empiris, jadi hasil ini pembanding, bukan dasar q izin.</p>
         <div class="baris tak-cetak">
           <label>Jaring <select id="fem-jaring">
-            <option value="kasar">kasar (cepat, ± 10–30 detik)</option>
-            <option value="sedang" selected>sedang (± 1 menit)</option>
-            <option value="halus">halus (± 5–10 menit)</option>
+            <option value="kasar">kasar (cepat, ± 1 menit)</option>
+            <option value="sedang" selected>sedang (± 1–3 menit)</option>
+            <option value="halus">halus (± 10 menit atau lebih)</option>
           </select></label>
           <label>Sudut dilatansi ψ <select id="fem-psi">
-            <option value="phi">ψ = φ′ (setara teori plastisitas)</option>
-            <option value="0">ψ = 0 (lebih realistis untuk penurunan)</option>
+            <option value="keduanya" selected>ψ = φ′ dan ψ = 0 (seperti laporan)</option>
+            <option value="phi">ψ = φ′ saja (setara teori plastisitas)</option>
+            <option value="0">ψ = 0 saja</option>
           </select></label>
-          <button class="utama" id="fem-jalan">Jalankan FEM</button>
+          <label><input type="checkbox" id="fem-konv" style="width:auto"> uji konvergensi jaring (lama)</label>
+          <button class="utama" data-fem="jalan">Jalankan FEM</button>
           <button id="fem-henti" disabled>Hentikan</button>
           <button id="fem-uji">Uji solver</button>
-          <span id="fem-maju" aria-live="polite"></span>
+          <span class="fem-maju" aria-live="polite"></span>
         </div>
       </div>
       <div id="fem-usang"></div>
       <div id="fem-uji-hasil"></div>
       <div id="fem-hasil"></div>
     </section>
+    <section class="tab" id="t-laporan"></section>
     <section class="tab" id="t-sumber"></section>
   </main>
 </div>
 <script>/*KATEX_JS*/</script>
 <script id="src-mesin">/*MESIN*/</script>
+<script>/*KORELASI*/</script>
+<script>/*XLSX*/</script>
+<script>/*GRAFIK*/</script>
 <script id="src-fem">/*FEM*/</script>
 <script>/*UI*/</script>
 </body>

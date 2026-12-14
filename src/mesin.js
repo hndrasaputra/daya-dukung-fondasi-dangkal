@@ -376,7 +376,7 @@ const Mesin = (() => {
         status: rasio <= 1 / 300 ? "OK" : "TIDAK MEMENUHI" };
     }
     out.stabilitas = stabilitas(d);
-    out.peringatan = peringatan;
+    out.peringatan = peringatan.concat(d.peringatan_data || []);
     return out;
   }
 
@@ -459,7 +459,7 @@ const Mesin = (() => {
   }
 
   return { GW, FK_MIN, faktorTerzaghi, faktorUmum, validasi, geometri, tanahEfektif, dayaDukung,
-    deltaSigma, teganganAwal, konsolidasi, penurunan, sIzin, hitung, bidang, susunKasus,
+    deltaSigma, teganganAwal, konsolidasi, schmertmann, penurunan, sIzin, hitung, bidang, susunKasus,
     studiLebar };
 })();
 if (typeof module !== "undefined") module.exports = Mesin;
