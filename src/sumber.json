@@ -1,0 +1,142 @@
+[
+ [
+  "Bidang runtuh Terzaghi: baji sudut φ, spiral logaritmik r = r0·exp(θ tan φ), zona pasif 45° − φ/2",
+  "Das (2017), Shallow Foundations 3e, Gbr. 2.1",
+  "PDF 30-31 (13-14)"
+ ],
+ [
+  "Baji 45° + φ/2 (mekanisme Prandtl)",
+  "Das (2017), Bab 2.5",
+  "PDF 57 (40)"
+ ],
+ [
+  "Keruntuhan geser umum, lokal, pons",
+  "Das (2017), Bab 1.2",
+  "PDF 18-22 (1-5)"
+ ],
+ [
+  "Nq dan Nc (Pers. 2.68-2.69)",
+  "Das (2017)",
+  "PDF 57 (40)"
+ ],
+ [
+  "N gamma Hansen dan Vesic (Pers. 2.79-2.80)",
+  "Das (2017)",
+  "PDF 58 (41)"
+ ],
+ [
+  "N gamma Meyerhof, Terzaghi (Tabel 2.4)",
+  "Das (2017)",
+  "PDF 60-61 (43-44)"
+ ],
+ [
+  "Faktor bentuk dan kedalaman Meyerhof, DeBeer, Hansen (Tabel 2.8)",
+  "Das (2017)",
+  "PDF 72-73 (55-56)"
+ ],
+ [
+  "Faktor inklinasi Meyerhof dan Hansen (Pers. 3.14-3.18)",
+  "Das (2017)",
+  "PDF 105-107 (88-90)"
+ ],
+ [
+  "Faktor inklinasi Vesic (Pers. 7.20-7.24). Catatan: untuk φ = 0, iq dan i gamma sama. Untuk φ > 0 skrip memakai ic = iq − (1 − iq)/(Nc tan φ), berbeda dari Pers. 7.20",
+  "Coduto dkk. (2016), Foundation Design 3e",
+  "PDF 255 (231)"
+ ],
+ [
+  "Bidang runtuh Meyerhof menerus sampai di atas dasar fondasi (tidak digambar persis; di laporan hanya perpanjangan garis titik-titik)",
+  "Das (2017), Gbr. 2.7",
+  "PDF 45-48 (28-31)"
+ ],
+ [
+  "Koreksi muka air tanah",
+  "Das (2017) Bab 2.8; Coduto (2016) Pers. 7.33-7.35",
+  "PDF 67 (50); PDF 257-258 (233-234)"
+ ],
+ [
+  "Luas efektif untuk eksentrisitas",
+  "Das (2017), Bab 3.4",
+  "PDF 124 (107)"
+ ],
+ [
+  "Penurunan elastik Se = q B (1 − ν²) I / Es (Pers. 9.3)",
+  "Das (2019), Principles of Foundation Engineering 9e",
+  "PDF 365"
+ ],
+ [
+  "Faktor pengaruh Ip telapak kaku L/B = 1: 0,82 (Tabel 9.2)",
+  "Das (2019)",
+  "PDF 367"
+ ],
+ [
+  "Es = β cu lempung jenuh (Tabel 9.1, Duncan-Buchignani)",
+  "Das (2019)",
+  "PDF 363"
+ ],
+ [
+  "Angka Poisson (Tabel 5.7): lempung jenuh tak terdrainase 0,50; terdrainase 0,2-0,4",
+  "Das (2017)",
+  "PDF 227 (210)"
+ ],
+ [
+  "Indeks muai Cs sekitar 1/4-1/5 Cc",
+  "Das (2017), Bab 5.5",
+  "PDF 265 (248)"
+ ],
+ [
+  "Konsolidasi primer (Pers. 5.121-5.123)",
+  "Das (2017)",
+  "PDF 266 (249)"
+ ],
+ [
+  "Sebaran tegangan 2:1 (Pers. 8.15)",
+  "Das (2019)",
+  "PDF 341"
+ ],
+ [
+  "Geser dasar pasir/terdrainase: μ = tan φ' (beton dicor di tanah)",
+  "Coduto (2016), Bab 7.10",
+  "PDF 279 (255)"
+ ],
+ [
+  "Geser tak terdrainase: tahanan dasar su A (ditambah 0,5 su B D pasif, diabaikan di sini)",
+  "Coduto (2016), Bab 7.10",
+  "PDF 280 (256)"
+ ],
+ [
+  "Berat volume beton 150 lb/ft3 = 23,6 kN/m3 (dalam contoh)",
+  "Coduto (2016), Contoh 7.8",
+  "PDF 280 (256)"
+ ],
+ [
+  "q izin = terkecil dari q ult/FK dan batas deformasi; FK >= 3 (9.2.3)",
+  "SNI 8460:2017",
+  "PDF 193-194 (175-176)"
+ ],
+ [
+  "Penurunan izin dan beda penurunan 1/300 (9.2.4.3)",
+  "SNI 8460:2017",
+  "PDF 196 (178)"
+ ],
+ [
+  "Geser FK 1,5; guling FK 2 (9.3.3)",
+  "SNI 8460:2017",
+  "PDF 197 (179)"
+ ],
+ [
+  "FEM: Newton-Raphson termodifikasi vs kekakuan tangen pada kasus fondasi (subbab 9.7)",
+  "Potts & Zdravković (1999), Finite Element Analysis in Geotechnical Engineering: Theory",
+  "PDF 285-288 (267-270), 293-294 (275-276)"
+ ],
+ [
+  "FEM: algoritma pemetaan balik tegangan (lampiran IX.2)",
+  "Potts & Zdravković (1999)",
+  "PDF 304-305 (286-287)"
+ ],
+ [
+  "Nc lingkaran φ = 0: 6,05 kasar, 5,69 licin (uji solver)",
+  "Eason & Shield (1960); Shield (1955), dikutip dari sumber daring sekunder",
+  "-"
+ ]
+]
