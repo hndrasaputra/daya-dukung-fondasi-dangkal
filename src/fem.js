@@ -379,7 +379,10 @@ const Fem = (() => {
   }
 
   class Oedometrik {
-    constructor(e0, Cc, Cr, sp, nu) { Object.assign(this, { e0, Cc, Cr, sp, nu }); }
+    constructor(e0, Cc, Cr, sp, nu, mc = null) {
+      Object.assign(this, { e0, Cc, Cr, sp, nu });
+      this.mc = mc ? { c: mc.c, sf: Math.sin(rad(mc.phi)), cf: Math.cos(rad(mc.phi)), sp: Math.sin(rad(mc.phi)) } : null;
+    }
     awal(sig) {
       return Float64Array.from({ length: sig.length / 4 }, (_, k) => Math.max(-sig[4 * k + 1], this.sp[k]));
     }
@@ -405,11 +408,25 @@ const Fem = (() => {
         [Kc, Gc] = this.moduli(k, Math.max(sv, h) + Math.max(sc, 0) / 2, Cc);
         const K = alfa * Kr + (1 - alfa) * Kc, G = alfa * Gr + (1 - alfa) * Gc;
         elastikD(K, G, Dr, 0);
+        const tr = [0, 0, 0, 0];
         for (let i = 0; i < 4; i++)
-          out[4 * k + i] = sig[4 * k + i] + Dr[4 * i] * deps[4 * k] + Dr[4 * i + 1] * deps[4 * k + 1] +
+          tr[i] = out[4 * k + i] = sig[4 * k + i] + Dr[4 * i] * deps[4 * k] + Dr[4 * i + 1] * deps[4 * k + 1] +
             Dr[4 * i + 2] * deps[4 * k + 2] + Dr[4 * i + 3] * deps[4 * k + 3];
-        hBaru[k] = Math.max(h, -out[4 * k + 1]);
         if (D) D.set(Dr, 16 * k);
+        const mc = this.mc;
+        if (mc) {
+          const st = tr.slice();
+          if (kembaliMC(st, K, G, mc.c, mc.sf, mc.cf, mc.sp)) {
+            for (let i = 0; i < 4; i++) out[4 * k + i] = st[i];
+            if (D) for (let j = 0; j < 4; j++) {
+              const s2 = tr.slice(), h2 = 1e-7;
+              for (let i = 0; i < 4; i++) s2[i] += h2 * Dr[4 * i + j];
+              kembaliMC(s2, K, G, mc.c, mc.sf, mc.cf, mc.sp);
+              for (let i = 0; i < 4; i++) D[16 * k + 4 * i + j] = (s2[i] - st[i]) / h2 + 1e-5 * Dr[4 * i + j];
+            }
+          }
+        }
+        hBaru[k] = Math.max(h, -out[4 * k + 1]);
       }
       return hBaru;
     }
@@ -426,15 +443,15 @@ const Fem = (() => {
   const norma = v => Math.sqrt(v.reduce((s, x) => s + x * x, 0));
 
   class Fondasi {
-    constructor(m, mat, sig0, a, q0, tol = 2e-3) {
-      Object.assign(this, { m, mat, a, q0, tol });
+    constructor(m, mat, sig0, a, q0, tol = 2e-3, licin = false) {
+      Object.assign(this, { m, mat, a, q0, tol, batasBagi: 5, batasMacet: 40 });
       let W = 0, H = 0;
       for (const [x, y] of m.X) { W = Math.max(W, x); H = Math.max(H, -y); }
       const tetap = new Uint8Array(m.ndof), fy = [];
       m.X.forEach(([x, y], n) => {
         const tapak = Math.abs(y) < 1e-7 && x <= a + 1e-7;
         const alas = Math.abs(y + H) < 1e-7;
-        if (Math.abs(x) < 1e-7 || Math.abs(x - W) < 1e-7 || alas || tapak) tetap[2 * n] = 1;
+        if (Math.abs(x) < 1e-7 || Math.abs(x - W) < 1e-7 || alas || (tapak && !licin)) tetap[2 * n] = 1;
         if (alas || tapak) tetap[2 * n + 1] = 1;
         if (tapak) fy.push(2 * n + 1);
       });
@@ -502,7 +519,7 @@ const Fem = (() => {
           return true;
         }
         if (!isFinite(sisa) || sisa > 50) return false;
-        if (sisa < 0.9 * terbaik) { terbaik = sisa; macet = 0; } else if (++macet > 40) return false;
+        if (sisa < 0.9 * terbaik) { terbaik = sisa; macet = 0; } else if (++macet > this.batasMacet) return false;
         const g = this.K.selesaikan(r);
         X.push(x.slice()); G.push(g);
         if (X.length > memori) { X.shift(); G.shift(); }
@@ -553,7 +570,7 @@ const Fem = (() => {
         return;
       }
       this.perluFaktor = true;
-      if (bagi >= 5) throw new Error(`tidak konvergen pada penurunan ${sTarget.toFixed(4)} m`);
+      if (bagi >= this.batasBagi) throw new Error(`tidak konvergen pada penurunan ${sTarget.toFixed(4)} m`);
       const tengah = this.s + ds / 2;
       this.dorong(tengah, bagi + 1);
       this.dorong(sTarget, bagi + 1);
@@ -639,7 +656,212 @@ const Fem = (() => {
     return r;
   }
 
-  /* kasus: hasil Mesin.susunKasus; opsi: {tingkat, psi, tebal_model, lebar_model} */
+  function jalanElastik(d, geo, m, qNilai, E, nu) {
+    const { sig, q0 } = keadaanAwal(d, geo, m, 0.5);
+    const f = new Fondasi(m, new MohrCoulomb(E, nu, 1e12, 0), sig, geo.a, q0);
+    f.dorong(0.02);
+    const k = (f.kurva[1][1] - q0) / 0.02, qn = k * 0.02;
+    /* tambahan tegangan vertikal (tekan positif) per satuan tekanan neto, titik Gauss */
+    const ds = Float64Array.from({ length: m.np }, (_, i) => -(f.sig[4 * i + 1] - sig[4 * i + 1]) / qn);
+    return { k, q0, s: qNilai.map(q => (q - q0) / k), u: qNilai.map(q => f.u.map(v => v * (q - q0) / k / 0.02)), ds };
+  }
+
+  function jalanTakTerdrainase(tak, geo, m, qNilai, E, lapor) {
+    const { sig, q0 } = keadaanAwal(tak, geo, m, 1.0, true);
+    const f = new Fondasi(m, new MohrCoulomb(E, 0.495, tak.tanah.c, 0), sig, geo.a, q0);
+    f.jalankan(0.004 * geo.a / 1.128, 0.135 * geo.a, Infinity, 2.5, lapor);
+    return ringkas(f, qNilai, true);
+  }
+
+  function jalanTerdrainase(ter, geo, m, qNilai, E, nu, psi, lapor, o = {}) {
+    const phi = ter.tanah.phi;
+    const { sig, q0 } = keadaanAwal(ter, geo, m, 1 - Math.sin(rad(phi)));
+    const f = new Fondasi(m, new MohrCoulomb(E, nu, ter.tanah.c, phi, psi), sig, geo.a, q0, o.tol || 5e-3);
+    if (o.maksBagi) f.batasBagi = o.maksBagi;
+    if (o.maksMacet) f.batasMacet = o.maksMacet;
+    const selesai = f.jalankan(0.008 * geo.a, Math.min((psi > 0 ? 0.45 : 0.62) * geo.a, o.sMaks || Infinity), Infinity, 2.5, lapor);
+    const r = ringkas(f, qNilai, true);
+    r.terhenti = !selesai && !r.datar;      // iterasi tidak konvergen: q_ult belum tentu tercapai
+    return r;
+  }
+
+  function jalanKonsolidasi(d, geo, m, qNilai, nu, phi, mc, qKerja, lapor) {
+    const pen = d.penurunan;
+    const { sig, q0 } = keadaanAwal(d, geo, m, phi ? 1 - Math.sin(rad(phi)) : 0.5);
+    const lap = pen.konsolidasi.slice().sort((p, q) => p.z_atas - q.z_atas);
+    const par = k => Float64Array.from({ length: m.np }, (_, i) => {
+      let v = 0;
+      for (const x of lap) if (-m.y[i] >= x.z_atas - 1e-9) {
+        v = x[k];
+        if (k === "Cr" && (v === undefined || v === null)) v = x.Cc / 5;
+        if (k === "sigma_c" && (v === undefined || v === null)) v = 0;
+      }
+      return v;
+    });
+    const mat = new Oedometrik(par("e0"), par("Cc"), par("Cr"), par("sigma_c"), nu, mc);
+    if (mat.Cc.some(v => !(v > 0))) throw new Error("lapisan konsolidasi harus mulai dari z = 0");
+    const f = new Fondasi(m, mat, sig, geo.a, q0, 5e-3);
+    f.jalankan(0.008 * geo.a, 0.6 * geo.a, Math.max(...qNilai) * 1.02, 2.5,
+      () => lapor(Math.min((f.kurva[f.kurva.length - 1][1] - q0) / (qKerja - q0), 1)));
+    return ringkas(f, qNilai, false);
+  }
+
+  /* tambahan tegangan vertikal di titik simpul (untuk isobar) dan di bawah pusat */
+  function sebaranTegangan(m, geo, ds) {
+    const jml = new Float64Array(m.nn), bobot = new Float64Array(m.nn), a = geo.a;
+    const gx = new Float64Array(m.np);
+    for (let e = 0; e < m.ne; e++) {
+      const [p0, p1, p2] = m.tri[e].map(k => m.sudut[k]);
+      for (let g = 0; g < NG; g++) {
+        const [s, t] = GAUSS.t[g];
+        gx[e * NG + g] = p0[0] + (p1[0] - p0[0]) * s + (p2[0] - p0[0]) * t;
+      }
+      for (let p = 0; p < NN; p++) {
+        const n = m.conn[e * NN + p], [x, y] = m.X[n];
+        for (let g = 0; g < NG; g++) {
+          const k = e * NG + g, w = 1 / ((gx[k] - x) ** 2 + (m.y[k] - y) ** 2 + 1e-9) ** 1;
+          jml[n] += w * ds[k]; bobot[n] += w;
+        }
+      }
+    }
+    const nil = jml.map((v, n) => v / bobot[n]);
+    const zmaks = Math.min(geo.H, 6 * a), sumbu = [];
+    for (let i = 0; i < 200; i++) {
+      const z = 0.02 + i * (zmaks - 0.02) / 199, dekat = [];
+      for (let k = 0; k < m.np; k++) {
+        const d2 = (gx[k] - 0.08 * a) ** 2 + (m.y[k] + z) ** 2;
+        if (dekat.length < 4 || d2 < dekat[3][0]) {
+          dekat.push([d2, ds[k]]); dekat.sort((p, q) => p[0] - q[0]);
+          if (dekat.length > 4) dekat.pop();
+        }
+      }
+      sumbu.push([z, dekat.reduce((s, v) => s + v[1], 0) / dekat.length]);
+    }
+    return { nil, sumbu };
+  }
+
+  /* ---------- Telapak persegi kaku 3D elastik: heksahedron 27 titik ---------- */
+  const lagrange = x => [[x * (x - 1) / 2, 1 - x * x, x * (x + 1) / 2], [x - 0.5, -2 * x, x + 0.5]];
+
+  function persegi3d(E, nu, a, b, sisiX, sisiY, dalam, lapor = () => {}) {
+    const perhalus = v => v.concat(v.slice(1).map((x, i) => (x + v[i]) / 2)).sort((p, q) => p - q);
+    const z = dalam.slice().reverse().map(v => 0 - v);
+    const X = perhalus(sisiX), Y = perhalus(sisiY), Z = perhalus(z);
+    const nx = X.length, ny = Y.length, nz = Z.length, ndof = 3 * nx * ny * nz, H = -Z[0];
+    const G = E / (2 * (1 + nu)), lam = E / (3 * (1 - 2 * nu)) - 2 * G / 3;
+    /* M[k][l][a][b] = integral dNa/dxi_k dNb/dxi_l pada elemen acuan */
+    const gp = [-Math.sqrt(0.6), 0, Math.sqrt(0.6)], gw = [5 / 9, 8 / 9, 5 / 9];
+    const M9 = Array.from({ length: 9 }, () => new Float64Array(729));
+    for (let p = 0; p < 3; p++) for (let q = 0; q < 3; q++) for (let r = 0; r < 3; r++) {
+      const [Np, dp] = lagrange(gp[p]), [Nq, dq] = lagrange(gp[q]), [Nr, dr] = lagrange(gp[r]), w = gw[p] * gw[q] * gw[r];
+      const d = [[], [], []];
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) {
+        d[0].push(dp[i] * Nq[j] * Nr[k]); d[1].push(Np[i] * dq[j] * Nr[k]); d[2].push(Np[i] * Nq[j] * dr[k]);
+      }
+      for (let k = 0; k < 3; k++) for (let l = 0; l < 3; l++) {
+        const M = M9[3 * k + l];
+        for (let i = 0; i < 27; i++) for (let j = 0; j < 27; j++) M[27 * i + j] += w * d[k][i] * d[l][j];
+      }
+    }
+    const nid = (i, j, k) => (i * ny + j) * nz + k;
+    const elemen = [];
+    for (let i = 0; i < sisiX.length - 1; i++) for (let j = 0; j < sisiY.length - 1; j++) for (let k = 0; k < z.length - 1; k++) {
+      const h = [sisiX[i + 1] - sisiX[i], sisiY[j + 1] - sisiY[j], z[k + 1] - z[k]];
+      const det = h[0] * h[1] * h[2] / 8, Ke = new Float64Array(6561), dofs = new Int32Array(81);
+      let n = 0;
+      for (let p = 0; p < 3; p++) for (let q = 0; q < 3; q++) for (let r = 0; r < 3; r++) {
+        const s = nid(2 * i + p, 2 * j + q, 2 * k + r);
+        dofs[n++] = 3 * s; dofs[n++] = 3 * s + 1; dofs[n++] = 3 * s + 2;
+      }
+      const f = [0, 1, 2].map(c => [0, 1, 2].map(e => det * 4 / (h[c] * h[e])));
+      for (let p = 0; p < 27; p++) for (let q = 0; q < 27; q++) {
+        const t = 27 * p + q;
+        const P = [0, 1, 2].map(c => [0, 1, 2].map(e => f[c][e] * M9[3 * c + e][t]));
+        const jejak = P[0][0] + P[1][1] + P[2][2];
+        for (let c = 0; c < 3; c++) for (let e = 0; e < 3; e++)
+          Ke[81 * (3 * p + c) + 3 * q + e] = lam * P[c][e] + G * P[e][c] + (c === e ? G * jejak : 0);
+      }
+      elemen.push({ Ke, dofs });
+    }
+    const tetap = new Uint8Array(ndof), tapak = [], u = new Float64Array(ndof);
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) for (let k = 0; k < nz; k++) {
+      const n = nid(i, j, k), alas = Math.abs(Z[k] + H) < 1e-9;
+      const t = Math.abs(Z[k]) < 1e-9 && X[i] <= a + 1e-9 && Y[j] <= b + 1e-9;
+      if (X[i] < 1e-9 || X[i] > X[nx - 1] - 1e-9 || alas || t) tetap[3 * n] = 1;
+      if (Y[j] < 1e-9 || Y[j] > Y[ny - 1] - 1e-9 || alas || t) tetap[3 * n + 1] = 1;
+      if (alas || t) tetap[3 * n + 2] = 1;
+      if (t) { u[3 * n + 2] = -1; tapak.push(3 * n + 2); }
+    }
+    const kali = (v, out) => {
+      out.fill(0);
+      const lokal = new Float64Array(81);
+      for (const { Ke, dofs } of elemen) {
+        for (let i = 0; i < 81; i++) lokal[i] = v[dofs[i]];
+        for (let i = 0; i < 81; i++) {
+          let s = 0;
+          const o = 81 * i;
+          for (let j = 0; j < 81; j += 3) s += Ke[o + j] * lokal[j] + Ke[o + j + 1] * lokal[j + 1] + Ke[o + j + 2] * lokal[j + 2];
+          out[dofs[i]] += s;
+        }
+      }
+      return out;
+    };
+    /* prakondisi blok Jacobi 3x3 per titik */
+    const blok = new Float64Array(3 * ndof);
+    for (const { Ke, dofs } of elemen) for (let p = 0; p < 27; p++) {
+      const n = dofs[3 * p] / 3;
+      for (let c = 0; c < 3; c++) for (let e = 0; e < 3; e++) blok[9 * n + 3 * c + e] += Ke[81 * (3 * p + c) + 3 * p + e];
+    }
+    const inv = new Float64Array(3 * ndof);
+    for (let n = 0; n < ndof / 3; n++) {
+      const B = Array.from(blok.subarray(9 * n, 9 * n + 9));
+      for (let c = 0; c < 3; c++) if (tetap[3 * n + c]) for (let e = 0; e < 3; e++) { B[3 * c + e] = B[3 * e + c] = c === e ? 1 : 0; }
+      const [p, q, r, s, t, v, w, x, y] = B;
+      const det = p * (t * y - v * x) - q * (s * y - v * w) + r * (s * x - t * w);
+      inv.set([(t * y - v * x) / det, (r * x - q * y) / det, (q * v - r * t) / det, (v * w - s * y) / det, (p * y - r * w) / det, (r * s - p * v) / det,
+        (s * x - t * w) / det, (q * w - p * x) / det, (p * t - q * s) / det], 9 * n);
+    }
+    const pra = (r, out) => {
+      for (let n = 0; n < ndof / 3; n++) {
+        const o = 9 * n, a0 = r[3 * n], a1 = r[3 * n + 1], a2 = r[3 * n + 2];
+        for (let c = 0; c < 3; c++) out[3 * n + c] = tetap[3 * n + c] ? 0 : inv[o + 3 * c] * a0 + inv[o + 3 * c + 1] * a1 + inv[o + 3 * c + 2] * a2;
+      }
+      return out;
+    };
+    const Ku = kali(u, new Float64Array(ndof));
+    const r = Ku.map((v, i) => tetap[i] ? 0 : -v), y = pra(r, new Float64Array(ndof)), p = y.slice(), Ap = new Float64Array(ndof);
+    const dot = (p, q) => { let s = 0; for (let i = 0; i < ndof; i++) s += p[i] * q[i]; return s; };
+    const r0 = Math.sqrt(dot(r, r));
+    let ry = dot(r, y), sisa = 1, it = 0;
+    while (it < 6000 && sisa > 1e-6) {
+      kali(p, Ap);
+      for (let i = 0; i < ndof; i++) if (tetap[i]) Ap[i] = 0;
+      const alfa = ry / dot(p, Ap);
+      for (let i = 0; i < ndof; i++) { u[i] += alfa * p[i]; r[i] -= alfa * Ap[i]; }
+      pra(r, y);
+      const baru = dot(r, y), beta = baru / ry;
+      ry = baru;
+      for (let i = 0; i < ndof; i++) p[i] = y[i] + beta * p[i];
+      sisa = Math.sqrt(dot(r, r)) / r0;
+      if (++it % 25 === 0) lapor(Math.min(Math.log10(1 / sisa) / 6, 1));
+    }
+    if (sisa > 1e-4) throw new Error("model 3D tidak konvergen");
+    kali(u, Ku);
+    let gaya = 0;
+    for (const i of tapak) gaya += Ku[i];
+    return { X, Y, Z, u, kekakuan: -4 * gaya, ndof, a, b, ne: elemen.length, iterasi: it };
+  }
+
+  function tigaDimensi(d, geo, qBersih, lapor) {
+    const e = d.penurunan.elastik, a = geo.B / 2, b = geo.L / 2;
+    const faktor = [0, .45, .75, .92, 1, 1.12, 1.4, 1.9, 3, 5, 9, 16];
+    const dalam = [0, .02, .045, .08, .13, .2, .3, .45, .68, 1.0].map(v => v * geo.H);
+    const r = persegi3d(e.Es, e.nu, a, b, faktor.map(v => v * a), faktor.map(v => v * b), dalam, lapor);
+    r.s = qBersih * geo.B * geo.L / r.kekakuan;
+    return r;
+  }
+
+  /* kasus: hasil Mesin.susunKasus; opsi: {tingkat, psi: null|angka|"keduanya", konvergensi, tiga, tebal_model, lebar_model} */
   function analisis(kasus, opsi = {}, lapor = () => {}) {
     const tak = kasus.find(d => d.analisis === "tak_terdrainase");
     const ter = kasus.find(d => d.analisis !== "tak_terdrainase");
@@ -653,57 +875,61 @@ const Fem = (() => {
     const qRata = d.beban.V / (geo.bentuk !== "menerus" ? Math.PI * geo.a ** 2 : geo.B);
     const qNilai = [...new Set([+qRata.toFixed(1), +qKerja.toFixed(1)])].sort((p, q) => p - q);
     const iq = qNilai.indexOf(+qKerja.toFixed(1));
-    const m = new Model(jaring(geo, opsi.tingkat || "sedang"), geo.aks);
-    const R = { geo, E, nu, qKerja: +qKerja.toFixed(1), qRata: +qRata.toFixed(1), qNilai, iq,
+    const tingkat = opsi.tingkat || "sedang";
+    const m = new Model(jaring(geo, tingkat), geo.aks);
+    const R = { geo, E, nu, qKerja: +qKerja.toFixed(1), qRata: +qRata.toFixed(1), qNilai, iq, tingkat,
       ne: m.ne, nn: m.nn };
+    const lap = nama => p => lapor(nama, p);
 
     lapor("elastik linear", 0);
-    {
-      const { sig, q0 } = keadaanAwal(d, geo, m, 0.5);
-      const f = new Fondasi(m, new MohrCoulomb(E, nu, 1e12, 0), sig, geo.a, q0);
-      f.dorong(0.02);
-      const k = (f.kurva[1][1] - q0) / 0.02;
-      R.elastik = { k, q0, s: qNilai.map(q => (q - q0) / k),
-        u: qNilai.map(q => f.u.map(v => v * (q - q0) / k / 0.02)) };
-    }
+    R.elastik = jalanElastik(d, geo, m, qNilai, E, nu);
+    R.tegangan = sebaranTegangan(m, geo, R.elastik.ds);
+    delete R.elastik.ds;
     if (tak) {
       lapor("tak terdrainase (Tresca)", 0);
-      const { sig, q0 } = keadaanAwal(tak, geo, m, 1.0, true);
-      const f = new Fondasi(m, new MohrCoulomb(E, 0.495, tak.tanah.c, 0), sig, geo.a, q0);
-      f.jalankan(0.004 * geo.a / 1.128, 0.135 * geo.a, Infinity, 2.5,
-        p => lapor("tak terdrainase (Tresca)", p));
-      R.tt = ringkas(f, qNilai, true);
+      R.tt = jalanTakTerdrainase(tak, geo, m, qNilai, E, lap("tak terdrainase (Tresca)"));
     }
     const phi = ter ? ter.tanah.phi : null;
     if (ter && phi > 0) {
-      const psi = opsi.psi === undefined || opsi.psi === null ? phi : opsi.psi;
+      const dua = opsi.psi === "keduanya";
+      const psi = dua || opsi.psi === undefined || opsi.psi === null ? phi : opsi.psi;
       R.psi = psi;
       lapor("terdrainase (Mohr-Coulomb)", 0);
-      const { sig, q0 } = keadaanAwal(ter, geo, m, 1 - Math.sin(rad(phi)));
-      const f = new Fondasi(m, new MohrCoulomb(E, nu, ter.tanah.c, phi, psi), sig, geo.a, q0, 5e-3);
-      f.jalankan(0.008 * geo.a, (psi > 0 ? 0.45 : 0.62) * geo.a, Infinity, 2.5,
-        p => lapor("terdrainase (Mohr-Coulomb)", p));
-      R.tr = ringkas(f, qNilai, true);
+      R.tr = jalanTerdrainase(ter, geo, m, qNilai, E, nu, psi, lap("terdrainase (Mohr-Coulomb)"));
+      if (dua) {
+        /* aliran tak terasosiasi konvergen lambat: jaring kasar, cukup sampai rentang layan 200 mm */
+        lapor("terdrainase, ψ = 0", 0);
+        const kasar = new Model(jaring(geo, "kasar"), geo.aks);
+        R.trn = jalanTerdrainase(ter, geo, kasar, qNilai, E, nu, 0, lap("terdrainase, ψ = 0"), { tol: 1e-2, sMaks: 0.2, maksBagi: 6, maksMacet: 80 });
+        delete R.trn.u; delete R.trn.uRuntuh;
+      }
     }
     if (pen.konsolidasi && pen.konsolidasi.length) {
       lapor("konsolidasi", 0);
-      const { sig, q0 } = keadaanAwal(d, geo, m, phi ? 1 - Math.sin(rad(phi)) : 0.5);
-      const lap = pen.konsolidasi.slice().sort((p, q) => p.z_atas - q.z_atas);
-      const par = k => Float64Array.from({ length: m.np }, (_, i) => {
-        let v = 0;
-        for (const x of lap) if (-m.y[i] >= x.z_atas - 1e-9) {
-          v = x[k];
-          if (k === "Cr" && (v === undefined || v === null)) v = x.Cc / 5;
-          if (k === "sigma_c" && (v === undefined || v === null)) v = 0;
-        }
-        return v;
-      });
-      const mat = new Oedometrik(par("e0"), par("Cc"), par("Cr"), par("sigma_c"), nu);
-      if (mat.Cc.some(v => !(v > 0))) throw new Error("lapisan konsolidasi harus mulai dari z = 0");
-      const f = new Fondasi(m, mat, sig, geo.a, q0, 5e-3);
-      f.jalankan(0.008 * geo.a, 0.6 * geo.a, Math.max(...qNilai) * 1.02, 2.5,
-        () => lapor("konsolidasi", Math.min((f.kurva[f.kurva.length - 1][1] - q0) / (qKerja - q0), 1)));
-      R.kons = ringkas(f, qNilai, false);
+      R.kons = jalanKonsolidasi(d, geo, m, qNilai, nu, phi, null, qKerja, lap("konsolidasi"));
+      if (ter && phi > 0) {
+        lapor("konsolidasi + Mohr-Coulomb", 0);
+        const kasar = new Model(jaring(geo, "kasar"), geo.aks);
+        R.konsmc = jalanKonsolidasi(d, geo, kasar, qNilai, nu, phi, { c: ter.tanah.c, phi }, qKerja, lap("konsolidasi + Mohr-Coulomb"));
+        delete R.konsmc.u;
+      }
+    }
+    if (opsi.tiga !== false && (geo.bentuk === "persegi" || geo.bentuk === "rakit")) {
+      lapor("model 3D elastik", 0);
+      R.d3 = tigaDimensi(d, geo, qKerja - R.elastik.q0, lap("model 3D elastik"));
+    }
+    if (opsi.konvergensi) {
+      R.konvergensi = [];
+      for (const t of ["kasar", "sedang", "halus"]) {
+        const nama = "uji jaring " + t;
+        lapor(nama, 0);
+        const sama = t === tingkat, mm = sama ? m : new Model(jaring(geo, t), geo.aks);
+        const el = sama ? R.elastik : jalanElastik(d, geo, mm, qNilai, E, nu);
+        const baris = { tingkat: t, ne: mm.ne, nn: mm.nn, s: el.s[iq] };
+        if (tak) baris.qult = (sama ? R.tt : jalanTakTerdrainase(tak, geo, mm, qNilai, E, lap(nama))).qult;
+        if (R.tr) baris.qultTr = (sama && R.psi === phi ? R.tr : jalanTerdrainase(ter, geo, mm, qNilai, E, nu, phi, lap(nama))).qult;
+        R.konvergensi.push(baris);
+      }
     }
 
     /* besaran untuk digambar */
@@ -750,21 +976,27 @@ const Fem = (() => {
   /* ---------- Uji terhadap solusi eksak ---------- */
   function verifikasi(lapor = () => {}) {
     const a = 1, E = 10000, hasil = [];
-    const fondasi = (W, H, mat, aks, q0, K0, tingkat, tol) => {
+    const fondasi = (W, H, mat, aks, q0, K0, tingkat, tol, licin) => {
       const m = new Model(jaring({ a, W, H }, tingkat), aks);
       const sig = new Float64Array(4 * m.np);
       for (let k = 0; k < m.np; k++) {
         sig[4 * k] = sig[4 * k + 2] = -K0 * q0;
         sig[4 * k + 1] = -q0;
       }
-      return new Fondasi(m, mat, sig, a, q0, tol);
+      return new Fondasi(m, mat, sig, a, q0, tol, licin);
     };
     const maks = f => Math.max(...f.kurva.map(p => p[1]));
     let f;
-    for (const [nama, aks, Nc] of [["Lingkaran kasar, φ = 0: Nc", true, 6.05],
-      ["Lajur (Prandtl), φ = 0: Nc = π + 2", false, Math.PI + 2]]) {
-      lapor(nama);
-      f = fondasi(12, 6, new MohrCoulomb(E, 0.495, 50, 0), aks, 0, 1, aks ? "halus" : "sedang", 2e-3);
+    lapor("uji solver: elastik");
+    f = fondasi(60, 60, new MohrCoulomb(E, 0.3, 1e12, 0), true, 0, 1, "sedang", 2e-3, true);
+    f.dorong(0.01);
+    hasil.push(["Telapak bundar kaku licin, setengah-ruang elastik: penurunan (mm)",
+      Math.PI * f.kurva[1][1] * a * (1 - 0.3 ** 2) / (2 * E) * 1000, 10]);
+    for (const [nama, aks, Nc, licin] of [["Lingkaran kasar, φ = 0: Nc", true, 6.05, false],
+      ["Lingkaran licin, φ = 0: Nc", true, 5.69, true],
+      ["Lajur (Prandtl), φ = 0: Nc = π + 2", false, Math.PI + 2, false]]) {
+      lapor("uji solver: " + nama);
+      f = fondasi(12, 6, new MohrCoulomb(E, 0.495, 50, 0), aks, 0, 1, aks && !licin ? "halus" : "sedang", 2e-3, licin);
       f.jalankan(0.004, 0.3);
       hasil.push([nama, Nc, maks(f) / 50]);
     }
@@ -787,6 +1019,6 @@ const Fem = (() => {
     return hasil;
   }
 
-  return { TINGKAT, analisis, verifikasi, geometriModel, jaring, Model, Fondasi, MohrCoulomb, Oedometrik };
+  return { TINGKAT, analisis, verifikasi, persegi3d, geometriModel, jaring, Model, Fondasi, MohrCoulomb, Oedometrik };
 })();
 if (typeof module !== "undefined") module.exports = Fem;

@@ -1,4 +1,4 @@
-"""Gabungkan sumber menjadi satu berkas dist/index.html yang jalan tanpa internet."""
+"""Gabungkan sumber menjadi satu berkas index.html yang jalan tanpa internet."""
 import base64, json, pathlib, re
 A = pathlib.Path(__file__).resolve().parent
 K = A / "vendor/katex/package/dist"
@@ -13,7 +13,8 @@ assert n >= 20, n
 
 ui = baca("src/ui.js").replace("/*SUMBER*/[]", json.dumps(json.loads(baca("src/sumber.json")), ensure_ascii=False))
 bagian = {"/*KATEX_CSS*/": css, "/*KATEX_JS*/": (K / "katex.min.js").read_text(),
-          "/*MESIN*/": baca("src/mesin.js"), "/*FEM*/": baca("src/fem.js"), "/*UI*/": ui}
+          "/*MESIN*/": baca("src/mesin.js"), "/*KORELASI*/": baca("src/korelasi.js"),
+          "/*XLSX*/": baca("src/xlsx.js"), "/*GRAFIK*/": baca("src/grafik.js"), "/*FEM*/": baca("src/fem.js"), "/*UI*/": ui}
 html = baca("src/halaman.html")
 for tanda, isi in bagian.items():
     assert html.count(tanda) == 1 and "</script" not in isi.lower(), tanda
